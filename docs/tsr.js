@@ -150,12 +150,61 @@ function raceYears(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',raceYears,{once:true});else raceYears();
 })();
 
+// TSR 3.5 Registration
+(function(){
+ const url=new URL(location.href);
+ if(!/^\/h\/service\/?$/i.test(url.pathname)||url.searchParams.get('set')!=='20')return;
+ function init(){
+  const list=document.querySelector('#serlistPageContent'),header=list&&list.querySelector('.content-top');
+  if(!header||document.getElementById('tsr35-years'))return;
+  const menus=Array.from(document.querySelectorAll('aside .cateList,aside .ddlCateList'));
+  const find=y=>menus.flatMap(m=>Array.from(m.querySelectorAll('a'))).find(a=>a.textContent.trim()===y);
+  const old=find('2024'),real=find('2027');
+  const base=new URL('service',url);
+  base.searchParams.set('key',url.searchParams.get('key')||'r9z96');
+  base.searchParams.set('set','20');
+  const future=new URL(base);future.searchParams.set('tsryear','2027');
+  const selected=url.searchParams.get('tsryear')==='2027';
+  if(selected&&real){location.replace(real.href);return;}
+  const cat=url.searchParams.get('cat');
+  const nav=document.createElement('nav');nav.id='tsr35-years';nav.setAttribute('aria-label','賽事報名年度');
+  nav.style.cssText='display:flex;gap:8px;margin:16px 0;flex-wrap:wrap';
+  function add(label,href,on){
+   const a=document.createElement('a');a.textContent=label;a.href=href;
+   a.style.cssText='flex:1 1 70px;max-width:150px;text-align:center;padding:11px 8px;border-radius:5px;font:bold 16px Arial;color:white!important;background:'+(on?'#c60021':'#23262c');
+   if(on)a.setAttribute('aria-current','page');nav.append(a);
+  }
+  const active=a=>!!(cat&&a&&new URL(a.href).searchParams.get('cat')===cat);
+  add('全部',base.href,!selected&&!cat);
+  add('2027',real?real.href:future.href,selected||active(real));
+  if(old)add('2024',old.href,!selected&&active(old));
+  if(!real)for(const menu of menus){
+   const li=document.createElement('li'),a=document.createElement('a');
+   a.href=future.href;a.textContent='2027';
+   if(selected){
+    menu.querySelectorAll('a.active').forEach(x=>x.classList.remove('active'));
+    a.className='active';a.setAttribute('aria-current','page');
+   }
+   li.append(a);menu.insertBefore(li,menu.querySelector('li:not(.cateAll)'));
+  }
+  if(selected){
+   const msg=document.createElement('p');
+   msg.textContent='2027 年賽事報名資訊尚未公布。';
+   msg.style.cssText='padding:24px 16px;background:#f5f5f5;color:#252525;border-left:4px solid #c60021;font-size:17px';
+   list.replaceChildren(header,nav,msg);
+  }else header.after(nav);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+
 // TSR 2027 New Year · Taipei
 (function(){
  const start=Date.parse('2027-01-01T00:00:00+08:00');
  const end=Date.parse('2027-01-04T00:00:00+08:00');
+ let tries=0;
  function mount(){
   const hero=document.getElementById('r27-stage');
+  if(!hero && typeof location!=='undefined' && /^\/h(?:\/index)?\/?$/i.test(location.pathname) && document.querySelector('#tsr27') && tries++<40){setTimeout(mount,250);return;}
   if(!hero||document.getElementById('tsr-newyear')||Date.now()>=end)return;
   const bar=document.createElement('section');
   bar.id='tsr-newyear';
