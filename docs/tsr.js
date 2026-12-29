@@ -326,6 +326,116 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeLanguage,{once:true});else placeLanguage();
 })();
 
+
+// Annual promotion template. Original CMS tables remain the source of truth.
+(function(){
+ function read(table){
+  const rows=Array.from(table.rows,r=>Array.from(r.cells,c=>c.textContent.trim()));
+  const round=rows.shift()?.filter(Boolean).join(' ').trim();
+  if(!/^R\s*\.?\s*\d+$/i.test(round)||table.querySelector('a,img,iframe,input,table'))return;
+  const groups=[];
+  let current,cols=0;
+  for(const cells of rows){
+   const values=cells.filter(Boolean);
+   if(!values.length)continue;
+   if(values.length===1){
+    current={name:values[0],items:[]};groups.push(current);cols=0;continue;
+   }
+   if(!current)return;
+   if(/^名次選手證號車號姓名(?:姓名)?車隊(?:名稱)?$/.test(cells.join('').replace(/\s/g,''))){
+    cols=cells.length;if(cols!==5&&cols!==6)return;continue;
+   }
+   if(!cols||cells.length!==cols)return;
+   const [rank,id,no,name]=cells;
+   current.items.push([rank,id,no,name||(cols===6?cells[4]:''),cells[cols-1]]);
+  }
+  if(groups.length&&groups.every(g=>g.items.length))return {round,groups,table};
+ }
+ function build(){
+  if(!/\/h\/(?:data|datadetail)\/?$/i.test(location.pathname))return;
+  for(const title of document.querySelectorAll('.entry-content > :is(p,h1,h2,h3,h4,div)')){
+   const year=title.textContent.replace(/\s/g,'').match(/^(20\d\d)年?度?(?:選手)?升級名單[：:]?$/)?.[1];
+   if(!year||title.hidden||title.querySelector('a,img'))continue;
+   const rounds=[];
+   for(let n=title.nextElementSibling;n;n=n.nextElementSibling){
+    if(n.tagName==='TABLE'){
+     const result=read(n);
+     if(!result){rounds.length=0;break}
+     rounds.push(result);
+    }else if(n.textContent.trim()||n.querySelector('img,a,iframe'))break;
+   }
+   if(!rounds.length)continue;
+   const el=(tag,parent,txt,cls)=>{
+    const x=document.createElement(tag);if(cls)x.className=cls;
+    if(txt!=null)x.textContent=txt;if(parent)parent.append(x);return x;
+   };
+   const box=el('section',null,null,'tsrp');
+   box.setAttribute('aria-label',year+' 升級名單');
+   const banner=el('div',box,null,'pr-head');
+   el('strong',banner,year+' 升級名單');
+   const count=el('span',banner);count.setAttribute('aria-live','polite');
+   const tools=el('div',box,null,'pr-tools'),tabs=el('div',tools);
+   const search=el('input',tools);search.type='search';search.placeholder='搜尋姓名、證號、車號、組別或車隊';search.setAttribute('aria-label',search.placeholder);
+   let chosen=null;
+   const buttons=[null,...rounds].map(r=>{
+    const b=el('button',tabs,r?r.round:'全部');b.type='button';
+    b.onclick=()=>{chosen=r;filter()};return b;
+   });
+   for(const r of rounds){
+    r.node=el('div',box,null,'pr-round');
+    el('div',r.node,r.round,'pr-label');
+    for(const g of r.groups){
+     g.node=el('section',r.node,null,'pr-group');
+     el('strong',g.node,g.name,'pr-class');
+     const labels=['名次','選手證號','車號','姓名','車隊名稱'];
+     const header=el('div',g.node,null,'pr-line pr-cols');
+     labels.forEach(v=>el('span',header,v));
+     g.lines=g.items.map(item=>{
+      const line=el('div',g.node,null,'pr-line pr-person');
+      item.forEach((v,i)=>{
+       const cell=el('span',line);
+       el('small',cell,labels[i]);cell.append(v||'—');
+      });
+      return {line,key:[g.name,...item].join(' ').toLowerCase()};
+     });
+    }
+   }
+   const empty=el('p',box,'查無符合的紀錄，請切換分站或修改搜尋內容。');
+   function filter(){
+    const q=search.value.trim().toLowerCase();let total=0;
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(chosen===(rounds[i-1]||null))));
+    for(const r of rounds){
+     const before=total;
+     for(const g of r.groups){
+      const start=total;
+      for(const row of g.lines){
+       row.line.hidden=!!(chosen&&chosen!==r)||!row.key.includes(q);
+       if(!row.line.hidden)total++;
+      }
+      g.node.hidden=start===total;
+     }
+     r.node.hidden=before===total;
+    }
+    count.textContent=total+' 筆紀錄';empty.hidden=total>0;
+   }
+   search.addEventListener('input',filter);filter();
+   const style=el('style',document.head);
+   style.textContent=[
+   '.tsrp{margin:24px 0;text-align:left;color:#161922;font:16px/1.5 Arial,"Microsoft JhengHei",sans-serif;container-type:inline-size;min-width:0;max-width:100%}.tsrp *{box-sizing:border-box}.tsrp [hidden]{display:none!important}',
+   '.tsrp .pr-head{background:linear-gradient(115deg,#12151e 65%,#242833 65% 68%,#12151e 68% 70%,#242833 70% 73%,#12151e 73%);color:white;border-left:6px solid #e4002b;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px;border-radius:6px}.tsrp .pr-head strong{font-size:clamp(19px,3vw,26px);color:white}.tsrp .pr-head span{font-size:14px}',
+   '.tsrp .pr-tools,.tsrp .pr-tools div{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tsrp .pr-tools{margin:14px 0 20px;gap:12px}.tsrp .pr-tools div{flex:1 1 330px}.tsrp button{flex:1;min-width:45px;white-space:nowrap;border:1px solid #ccc;background:white;color:#20232b;font-weight:bold;padding:0 4px;border-radius:5px;height:44px}.tsrp button[aria-pressed=true]{background:#c90026;color:white;border-color:#c90026}.tsrp input[type=search]{flex:1 1 290px;min-width:0;width:100%;margin:0;height:44px;border-radius:5px;border:1px solid #bcc3ce;background:white;padding:0 10px;font-size:16px;color:#15171d}',
+   '.tsrp .pr-label{font:italic 900 24px Arial;color:#be0021;margin:24px 0 10px}.tsrp .pr-group{margin:0 0 18px;border-radius:7px;overflow:hidden;background:white;border:1px solid #d4dae2}.tsrp .pr-class{display:block;padding:10px 14px;background:#202431;color:white;font:bold 18px Arial;border-left:5px solid #db002a}',
+   '.tsrp .pr-line{display:grid;grid-template-columns:60px 100px 85px 1fr 2fr;align-items:center;gap:8px;padding:12px;border-top:1px solid #e6e9ef;overflow-wrap:anywhere}.tsrp .pr-cols{background:#edf0f5;font-size:14px;font-weight:bold}.tsrp .pr-person:nth-child(even){background:#f8f9fb}.tsrp .pr-person span:first-child{font-weight:900;color:#bc0022}.tsrp .pr-person span:nth-child(4){font-weight:bold}.tsrp small{display:none}',
+   '@container (max-width:650px){.tsrp .pr-cols{display:none}.tsrp .pr-person{grid-template-columns:1fr 1.6fr 1.3fr 1.6fr;gap:8px;padding:12px;font-size:15px;align-items:start}.tsrp .pr-person span:last-child{grid-column:1/-1;color:#414957}.tsrp small{display:block;font:12px/1.7 Arial;color:#606977}.tsrp span:last-child small{display:inline;margin-right:8px}}',
+   '@media(max-width:650px){.tsrp .pr-cols{display:none}.tsrp .pr-person{grid-template-columns:1fr 1.6fr 1.3fr 1.6fr;font-size:15px;align-items:start}.tsrp .pr-person span:last-child{grid-column:1/-1}.tsrp small{display:block;font:12px/1.7 Arial;color:#606977}}'
+   ].join('\n');
+   title.before(box);title.hidden=true;
+   for(const r of rounds)r.table.style.setProperty('display','none','important');
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build,{once:true});else build();
+})();
+
 // TSR 2027 New Year · Taipei
 (function(){
  const start=Date.parse('2027-01-01T00:00:00+08:00');
