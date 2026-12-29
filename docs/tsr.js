@@ -1,5 +1,85 @@
 (function(){
 'use strict';
+function installMenus(doc){
+ const mobile=doc.querySelector('#nav-mobile-top');
+ for(const [bar,menu] of [['#navigation','#navigation'],['#nav-mobile-top','#nav-mobile']]){
+ const btn=doc.querySelector(bar+' .navbar-btn > a[href*="member?"]');
+ const bag=doc.querySelector(bar+' .navbar-btn > a.btn-cart[href*="productcart?"]');
+ const shop=doc.querySelector(menu+' ul.nav > li > a[href*="product?"]');
+ if(!btn||!bag||!shop||!shop.parentElement||doc.querySelector(menu+' .r27-cart-entry'))continue;
+ const li=doc.createElement('li'),a=doc.createElement('a');
+ li.className='menu-item r27-cart-entry';a.href=bag.href;a.textContent='購物車';li.append(a);
+ shop.parentElement.after(li);
+ if(li.isConnected)bag.classList.add('r27-bag');
+ if(!btn.textContent.trim()||btn.textContent.trim()==='會員'){
+ btn.classList.add('r27-member');btn.setAttribute('aria-label','選手登入');btn.setAttribute('title','選手登入');
+ const label=doc.createElement('span');label.textContent='選手登入';btn.replaceChildren(label);
+ }
+ }
+ const toggle=mobile&&mobile.querySelector('.navbar-btn-toggle');
+ if(toggle&&!toggle.textContent.trim()){
+ toggle.setAttribute('aria-label','選單');const text=doc.createElement('span');text.textContent='選單';toggle.append(text);
+ }
+}
+
+function init(){
+ const doc=document,root=doc.querySelector('#tsr27'),nav=doc.querySelector('#navigation');
+ if(!root||!nav||doc.querySelector('#r27-stage')||!/^\/h(?:\/index)?\/?$/i.test(location.pathname)||getComputedStyle(root).getPropertyValue('--r27-installed').trim()!=='yes')return;
+ const panel=root.closest('.brand_video_block'),old=doc.querySelector('.slider-pro .sp-image'),slider=old&&old.closest('.slider-pro'),quick=root.querySelector('.quick27'),hero=root.querySelector('.hero27'),tv=root.querySelector('.tv27');
+ if(!panel||!slider||!quick||!hero||!tv||!slider.parentNode||!old.src.includes('6fac2538-f511-49b9-8a68-e6e7ecc28ac6.jpg')||doc.querySelectorAll('.slider-pro').length!==1||slider.querySelectorAll('.sp-slide:not(.sp-clone)').length!==1)return;
+ const reg=nav.querySelector('a[href*="service?"]'),shop=nav.querySelector('a[href*="product?"]'),news=quick.querySelector('a[href*="set=34"]'),yt=doc.querySelector('#youtubeUrlLink');
+ if(!reg||!shop||!news||!yt||!yt.href.startsWith('https://www.youtube.com/'))return;
+ const stage=doc.createElement('section');stage.id='r27-stage';stage.setAttribute('aria-label','TSR 焦點資訊');
+ stage.innerHTML='<div class="r27-shot"></div><div class="r27-core"><div aria-live="polite" aria-atomic="true"><div class="r27-tag"></div><h2><em></em><span></span></h2><div class="r27-note"></div><a class="r27-go"></a></div><div class="r27-tools"><button type="button" aria-label="上一張">←</button><button type="button" aria-label="下一張">→</button><span class="r27-count"></span><span class="r27-track"><i></i></span></div></div>';
+ const get=s=>stage.querySelector(s);
+ const shots=[
+ ['54484163971_8d9d07e8d4','車手近距離過彎'],
+ ['54484444028_b306ee78fd','台南安定賽車場起跑格'],
+ ['54484357879_119b9fbd67','選手出彎競逐']
+ ];
+ const im=doc.createElement('img'),credit=doc.createElement('a');
+ im.alt='';im.onerror=()=>{im.style.visibility='hidden'};im.onload=()=>{im.style.visibility='visible'};
+ get('.r27-shot').append(im);credit.className='r27-credit';credit.textContent='2025 R.1  /  PHOTO  TaiwanSR ↗';credit.target='_blank';credit.rel='noopener noreferrer';stage.append(credit);
+ const slides=[
+ ['TSR / RIDER SERVICE','2027','選手證換發','親辦、網路換證及表格下載','查看換證方式',hero.href],
+ ['TSR / CHAMPIONSHIP','NEWS','賽訊公告','查看賽會公告與活動異動資訊','前往賽訊公告',news.href],
+ ['TSR / RACE CHANNEL','VIDEO','賽事轉播','前往 TSR 官方 YouTube 頻道觀看賽事','開啟影音頻道',yt.href]
+ ];
+ let index=0;
+ function show(n){
+ index=(n+slides.length)%slides.length;
+ const data=slides[index],shot=shots[index];
+ im.src='https://live.staticflickr.com/65535/'+shot[0]+'_b.jpg';
+ credit.href='https://www.flickr.com/photos/133499655@N08/'+shot[0].split('_')[0]+'/in/album-72177720325673575/';
+ credit.setAttribute('aria-label','查看 TaiwanSR 於 2025 第一站拍攝的'+shot[1]+'原圖');
+ stage.setAttribute('data-shot',String(index));
+ ['.r27-tag','em','h2 span','.r27-note','.r27-go'].forEach((s,i)=>get(s).textContent=data[i]);
+ get('.r27-go').href=data[5];get('.r27-count').textContent='0'+(index+1)+' / 03';get('.r27-track i').style.width=(index+1)*100/3+'%';
+ }
+ show(0);
+ stage.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>show(index+(i?1:-1))));
+ let start=null;
+ stage.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true});
+ stage.addEventListener('touchend',e=>{if(!start||!e.changedTouches.length)return;const t=e.changedTouches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;start=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.7)show(index+(dx<0?1:-1))},{passive:true});
+ const more=[[reg.href,'05 / ENTRY','賽事報名'],[shop.href,'06 / STORE','賽事商品']].map(([href,num,title])=>{const a=doc.createElement('a'),s=doc.createElement('small');s.textContent=num;a.href=href;a.append(s,title);return a});
+ const link=doc.createElement('a'),tip=doc.createElement('span');link.className='r27-tv';link.href=yt.href;tip.textContent='前往 TSR YouTube 頻道　↗';
+ const top=doc.createElement('div');top.className='r27-space';top.setAttribute('aria-hidden','true');
+ const adjust=()=>{if(scrollY>5)return;const mobile=doc.querySelector('#nav-mobile-top'),h=mobile&&mobile.offsetHeight?mobile.getBoundingClientRect():nav.getBoundingClientRect(),p=top.getBoundingClientRect();top.style.height=Math.min(220,Math.max(0,Math.ceil(h.bottom-p.top)))+'px'};
+ try{
+ slider.before(top,stage);slider.classList.add('r27-original');panel.classList.add('r27-panel');
+ quick.append(...more);tv.before(link);link.append(tv,tip);
+ doc.body.classList.add('r27-home');
+ top.style.height='78px';adjust();window.addEventListener('resize',adjust,{passive:true});window.addEventListener('load',adjust,{once:true});
+ }catch(e){
+ doc.body.classList.remove('r27-home');slider.classList.remove('r27-original');panel.classList.remove('r27-panel');top.remove();stage.remove();more.forEach(a=>a.remove());if(link.parentNode){link.before(tv);link.remove()}
+ }
+ if(doc.body.classList.contains("r27-home"))installMenus(doc);
+}
+if(document.readyState==="complete")init();else window.addEventListener("load",init,{once:true});
+})();
+
+(function(){
+'use strict';
 function init(){
  const u=new URL(location.href), q=u.searchParams;
  if(!/\/h\/[^/]+\/?$/i.test(u.pathname)||/\/index\/?$/i.test(u.pathname)||document.body.classList.contains('r27-home')||document.getElementById('r27-stage'))return;
