@@ -241,6 +241,63 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build,{once:true});else build();
 })();
 
+
+// TSR Rider services
+(function(){
+ const u=new URL(location.href);
+ if(!/^\/h\/data\/?$/i.test(u.pathname)||u.searchParams.get('set')!=='22')return;
+ function build(){
+  const list=document.querySelector('#content .dataListContent'),head=list?.querySelector('.content-top');
+  if(!head||document.getElementById('r22-services'))return;
+  const cat=u.searchParams.get('cat'),group=list.querySelector('.panel-group');
+  const links=Array.from(document.querySelectorAll('aside a[href]'));
+  const specs=[
+   ['87740','LICENSE','選手證換發','親辦表格與線上換證','查看換證方式','M2 5h28v21H2z M19 12h7m-7 5h5 M6 22q4-8 9 0 M13.5 13a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
+   ['87739','RIDER CLASS','選手分級名單','查看 TSR 選手級別','查看名單','M3 26V15h8v11H3Zm8 0V6h10v20H11Zm10 0v-8h8v8h-8ZM15 11l2-1v5'],
+   ['106322','TRANSPONDER','個人計時器登錄','前往個人計時器登錄表','查看登錄連結','M27 18a11 11 0 1 1-22 0 11 11 0 1 1 22 0M13 2h6m-3 0v5m8 3 3-3M16 12v6l4 2']
+  ];
+  const nav=document.createElement('nav');nav.id='r22-services';nav.setAttribute('aria-label','選手服務');
+  for(const [id,en,title,desc,cta,path] of specs){
+   const source=links.find(a=>{const dest=new URL(a.href);return dest.origin===u.origin&&dest.searchParams.get('cat')===id&&dest.searchParams.get('set')==='22'});
+   if(!source)return;
+   const a=document.createElement('a');a.href=source.href;
+   const year=id==='87740'&&source.textContent.match(/20\d\d/);
+   a.innerHTML='<span><svg aria-hidden="true" viewBox="0 0 32 32"><path d="'+path+'"/></svg>'+en+'</span><strong>'+(year?year[0]+' ':'')+title+'</strong><small>'+desc+'</small><b>'+cta+' <i aria-hidden="true">→</i></b>';
+   nav.append(a);
+  }
+  const style=document.createElement('style');
+  style.textContent=[
+   '#r22-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 30px}',
+   '#r22-services a{display:flex;flex-direction:column;min-width:0;padding:clamp(17px,1.55vw,29px);border-radius:9px;background:#fff;color:#151722!important;border:1px solid #dadde3;box-shadow:0 5px 14px #1418270a;text-decoration:none;text-align:left;transition:box-shadow .2s,border-color .2s}',
+   '#r22-services a:first-child{background:linear-gradient(118deg,transparent 72%,#ffffff09 72% 76%,transparent 76% 78%,#ffffff09 78% 82%,transparent 82%),#13151e;color:white!important;border-color:#13151e}',
+   '#r22-services span{display:flex;gap:10px;align-items:center;font:italic 800 12px Arial;letter-spacing:1.2px;color:#b70021}',
+   '#r22-services svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}',
+   '#r22-services strong{font-size:clamp(20px,1.46vw,27px);line-height:1.4;margin:24px 0 6px;color:inherit}',
+   '#r22-services small{font-size:15px;line-height:1.65;color:#565d69;margin-bottom:26px}',
+   '#r22-services b{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #89909c55;padding-top:14px;margin-top:auto;font-size:15px;color:#b70021}',
+   '#r22-services i{font:24px/1 Arial}#r22-services a:first-child span{color:#ff6275}#r22-services a:first-child small{color:#d0d3df}#r22-services a:first-child b{color:#fff}#r22-services a:first-child i{color:#ff6275}',
+   '#r22-services a:hover,#r22-services a:focus-visible{border-color:#df002a;box-shadow:0 5px 18px #b7002122;outline:2px solid #df002a}',
+   '.r22-empty{background:white;padding:22px;border-left:4px solid #c90024;font-size:16px}',
+   '@media(max-width:950px){#r22-services{grid-template-columns:1fr;gap:12px}#r22-services strong{margin:12px 0 3px}#r22-services small{margin-bottom:12px}}'
+  ].join('\n');
+  document.head.append(style);
+  if(cat){
+   if(cat==='87739'&&group&&!group.querySelector('.panel,img,iframe,a')&&!group.textContent.trim()){
+    const msg=document.createElement('p');msg.className='r22-empty';msg.textContent='目前此頁沒有顯示分級名單。';head.after(msg);
+   }
+   return;
+  }
+  if([...u.searchParams.keys()].some(k=>!['key','set'].includes(k)))return;
+  head.after(nav);
+  if(!group)return;
+  const rows=Array.from(group.querySelectorAll('.panel-heading a[href^="#collapse"]'));
+  if(rows.length===2&&rows.every(a=>['#collapse432680','#collapse337450'].includes(a.hash))&&!group.querySelector('.post-paginations a')&&!u.hash){
+   group.style.display='none';
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build,{once:true});else build();
+})();
+
 // TSR 2027 New Year · Taipei
 (function(){
  const start=Date.parse('2027-01-01T00:00:00+08:00');
