@@ -197,6 +197,50 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 
+// TSR notices: preserve the original nodes, links and media.
+(function(){
+ const u=new URL(location.href);
+ if(!/\/h\/(data|datadetail)\/?$/i.test(u.pathname)||!(u.searchParams.get('set')==='34'||u.searchParams.get('cont')==='427927'))return;
+ function build(){
+ const root=document.querySelector('.dataDetailContent .entry-content.post-single-content');
+ if(!root||root.querySelector('.tsrn-tools'))return;
+ const nodes=Array.from(root.childNodes),starts=new Map();
+ for(const n of nodes){
+  if(n.nodeType!==1)continue;
+  const m=n.textContent.replace(/\s/g,'').match(/^TSR(20\d{2})(?:\d{3,4}|[./-]\d{1,2}[./-]\d{1,2})(?:賽[訊訓])?公告/i);
+  if(m)starts.set(n,m[1]);
+ }
+ if(!starts.size)return;
+ const style=document.createElement('style');
+ style.textContent='.tsrn-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}.tsrn-tools button{background:#20232b;color:white;padding:10px 18px;border:0;border-radius:5px;font:bold 16px/1.5 Arial;cursor:pointer;flex:1 0 76px;max-width:155px}.tsrn-tools button[aria-pressed=true],.tsrn-tools button:hover{background:#c60021}.tsrn-card{display:flow-root;clear:both;box-sizing:border-box;margin:0 0 24px;padding:clamp(14px,2vw,28px);background:#fff;color:#222;border:1px solid #cdd1d8;border-top:4px solid #c60021;border-radius:8px;box-shadow:0 3px 10px #1016220d;overflow-wrap:anywhere;overflow-x:auto}.tsrn-card[hidden]{display:none!important}.tsrn-card img{max-width:100%!important;height:auto!important}.tsrn-card :is(p,li){line-height:1.8}.tsrn-card .tsrn-head,.tsrn-card .tsrn-head *{font:bold clamp(17px,2vw,21px)/1.45 Arial,sans-serif!important;color:#99132a!important}.tsrn-card .tsrn-head{margin:0 0 14px!important;padding-bottom:10px;border-bottom:1px solid #ddd;text-align:left!important}.tsrn-card p.tsrn-space{display:none}';
+ document.head.append(style);
+ const nav=document.createElement('div');nav.className='tsrn-tools';nav.setAttribute('role','group');nav.setAttribute('aria-label','賽訊公告發布年度');
+ const cards=[],buttons=[],frag=document.createDocumentFragment();
+ let card;
+ for(const n of nodes){
+  if(starts.has(n)){
+   card=document.createElement('article');card.className='tsrn-card';card.dataset.year=starts.get(n);
+   card.setAttribute('aria-label',n.textContent.trim());n.classList.add('tsrn-head');
+   cards.push(card);frag.append(card);
+  }
+  if(card){
+   if(n.nodeName==='P'&&!n.textContent.trim()&&!n.querySelector(':not(br)')&&!n.id)n.classList.add('tsrn-space');
+   card.append(n);
+  }
+ }
+ for(const year of ['',...Array.from(new Set(starts.values())).sort().reverse()]){
+  const b=document.createElement('button');b.type='button';b.textContent=year||'全部年度';
+  b.setAttribute('aria-pressed',String(!year));buttons.push(b);nav.append(b);
+  b.addEventListener('click',()=>{
+   for(const el of buttons)el.setAttribute('aria-pressed',String(el===b));
+   for(const el of cards)el.hidden=!!year&&el.dataset.year!==year;
+  });
+ }
+ root.append(nav,frag);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build,{once:true});else build();
+})();
+
 // TSR 2027 New Year · Taipei
 (function(){
  const start=Date.parse('2027-01-01T00:00:00+08:00');
@@ -238,3 +282,4 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  if(document.readyState==='complete')mount();else window.addEventListener('load',mount,{once:true});
 })();
+
