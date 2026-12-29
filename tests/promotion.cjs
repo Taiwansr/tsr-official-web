@@ -7,7 +7,7 @@ function check(year,cols){
  vm.runInNewContext(code,{document,location:{pathname:'/h/data'}});
  assert(title.hidden);assert(items.some(x=>x.textContent===year+' 升級名單'));
  const line=items.find(x=>x.className==='pr-line pr-person'),q=items.find(x=>x.tag==='input');
- for(const value of ['R0000','王者','車隊','測試員','125D-2','missing','']){q.value=value;q.input();assert.equal(line.hidden,value==='missing')}
+ for(const value of ['R0000','王者','車隊','測o員','測試員','125D-2','missing','']){q.value=value;q.input();assert.equal(line.hidden,value==='missing'||value==='測試員')}
 }
 check(2027,5);check(2028,6);console.log('2 annual formats passed');
 
