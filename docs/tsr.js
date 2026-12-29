@@ -291,7 +291,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   head.after(nav);
   if(!group)return;
   const rows=Array.from(group.querySelectorAll('.panel-heading a[href^="#collapse"]'));
-  if(rows.length===2&&rows.every(a=>['#collapse432680','#collapse337450'].includes(a.hash))&&!group.querySelector('.post-paginations a')&&!u.hash){
+  if(rows.length===2&&rows.every(a=>['#collapse432680','#collapse337450'].includes(a.hash))&&!group.querySelector('.post-paginations a[href]')&&!u.hash){
    group.style.display='none';
   }
  }
