@@ -298,6 +298,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build,{once:true});else build();
 })();
 
+// Keep the existing Google widget and its handlers when switching layouts.
+(function(){
+ function placeLanguage(){
+  const box=document.querySelector('#header > .transBlock');
+  if(!box || !box.querySelector('#google_translate_element') || !window.matchMedia)return;
+  const menu=document.querySelector('#nav-mobile .navbar-menu > ul.nav');
+  if(!menu){
+   if(document.readyState!=='complete')window.addEventListener('load',placeLanguage,{once:true});
+   return;
+  }
+  const marker=document.createComment('TSR language'),slot=document.createElement('div');
+  box.before(marker);
+  slot.id='tsr-mobile-language';
+  const style=document.createElement('style');
+  style.textContent='#tsr-mobile-language{clear:both;padding:12px 16px;background:#15171d;text-align:left}#tsr-mobile-language .transBlock{position:static!important;inset:auto!important;float:none!important;transform:none!important;margin:0!important;width:auto!important;height:auto!important;display:block!important}#tsr-mobile-language .goog-te-gadget-simple{display:inline-flex;align-items:center;min-height:38px;background:white;border-radius:4px}#tsr-mobile-language #google_translate_element a,#tsr-mobile-language #google_translate_element span{color:#171920!important}';
+  document.head.append(style);
+  const mq=window.matchMedia('(max-width:1199px)');
+  function sync(){
+   if(mq.matches){
+    if(box.parentNode!==slot){menu.before(slot);slot.append(box);}
+   }else if(box.parentNode===slot){marker.after(box);slot.remove();}
+  }
+  sync();
+  if(mq.addEventListener)mq.addEventListener('change',sync);else mq.addListener(sync);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeLanguage,{once:true});else placeLanguage();
+})();
+
 // TSR 2027 New Year · Taipei
 (function(){
  const start=Date.parse('2027-01-01T00:00:00+08:00');
