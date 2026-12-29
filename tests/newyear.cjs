@@ -1,0 +1,12 @@
+const vm=require('node:vm'),assert=require('node:assert/strict');
+const src=require('node:fs').readFileSync(__dirname+'/../docs/tsr.js','utf8').split('// TSR 2027 New Year · Taipei')[1];
+const digits=[{},{},{},{}],timer={querySelectorAll:()=>digits},title={};
+let now=Date.parse('2026-12-29T00:00:00+08:00'),next,removed=false;
+const bar={setAttribute(){},querySelector:s=>s==='.ny-time'?timer:title,remove(){removed=true}};
+vm.runInNewContext(src,{Date:{now:()=>now,parse:Date.parse},document:{readyState:'complete',getElementById:id=>id==='r27-stage'?{after(){}}:null,createElement:()=>bar},setTimeout:f=>next=f});
+const read=()=>digits.map(x=>x.textContent).join(':');
+assert.equal(read(),'03:00:00:00');
+now+=259199500;next();assert.equal(read(),'00:00:00:01');
+now+=500;next();assert(timer.hidden&&title.textContent.includes('新年快樂'));
+now+=259200000;next();assert(removed);
+console.log('4 countdown checks passed');
