@@ -347,7 +347,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    }
    if(!cols||cells.length!==cols)return;
    const [rank,id,no,name]=cells;
-   current.items.push([rank,id,no,name||(cols===6?cells[4]:''),cells[cols-1]]);
+   const letters=Array.from((name||(cols===6?cells[4]:'')).replace(/\s/g,''));
+   const masked=letters.length>2?letters[0]+'o'.repeat(letters.length-2)+letters.at(-1):letters.length===2?letters[0]+'o':letters.length?'o':'';
+   current.items.push([rank,id,no,masked,cells[cols-1]]);
   }
   if(groups.length&&groups.every(g=>g.items.length))return {round,groups,table};
  }
