@@ -149,3 +149,43 @@ function raceYears(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',raceYears,{once:true});else raceYears();
 })();
+
+// TSR 2027 New Year · Taipei
+(function(){
+ const start=Date.parse('2027-01-01T00:00:00+08:00');
+ const end=Date.parse('2027-01-04T00:00:00+08:00');
+ function mount(){
+  const hero=document.getElementById('r27-stage');
+  if(!hero||document.getElementById('tsr-newyear')||Date.now()>=end)return;
+  const bar=document.createElement('section');
+  bar.id='tsr-newyear';
+  bar.setAttribute('aria-label','TSR 2027 跨年倒數');
+  bar.innerHTML=`<style>
+#tsr-newyear{background:linear-gradient(112deg,#a7001c,#d90b2b 49%,#a6001b);color:white;display:flex;justify-content:center;align-items:center;gap:6vw;padding:21px 4%;font:700 16px/1.35 Arial,"Microsoft JhengHei",sans-serif;text-align:left}
+#tsr-newyear .ny-kicker{font: bold 11px/1.6 Arial;letter-spacing:1.6px;display:flex;align-items:center;gap:10px}
+#tsr-newyear .ny-kicker:before{content:"";width:40px;height:12px;background:repeating-conic-gradient(white 0 25%,transparent 0 50%) 0 0/12px 12px;transform:skew(-15deg)}
+#tsr-newyear .ny-title{font-size:clamp(20px,2vw,32px);font-weight:900;margin-top:3px}
+#tsr-newyear .ny-time{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(40vw,420px)}
+#tsr-newyear .ny-time[hidden]{display:none}
+#tsr-newyear .ny-time div{background:#111319;color:#fff;text-align:center;border-radius:5px;padding:7px 0;font-size:12px}
+#tsr-newyear b{display:block;color:white;font:italic 900 clamp(28px,3vw,44px)/1.1 Arial;font-variant-numeric:tabular-nums}
+@media(max-width:760px){#tsr-newyear{flex-direction:column;gap:12px;padding:17px 12px;text-align:center}#tsr-newyear .ny-kicker{justify-content:center}#tsr-newyear .ny-time{width:min(100%,390px)}}
+</style><div><div class="ny-kicker">TSR　/　2027.01.01　台灣時間</div><div class="ny-title">全體車手，一起倒數迎接 2027！</div></div><div class="ny-time" role="timer" aria-live="off"><div><b></b>天</div><div><b></b>時</div><div><b></b>分</div><div><b></b>秒</div></div>`;
+  const timer=bar.querySelector('.ny-time'),digits=timer.querySelectorAll('b');
+  hero.after(bar);
+  function tick(){
+   const now=Date.now();
+   if(now>=end){bar.remove();return;}
+   if(now>=start){
+    timer.hidden=true;
+    bar.querySelector('.ny-title').textContent='2027 新年快樂！祝每位車手平安完賽，突破最佳圈速！';
+    setTimeout(tick,end-now);return;
+   }
+   const s=Math.ceil((start-now)/1000);
+   [Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].forEach((v,i)=>{digits[i].textContent=String(v).padStart(2,'0')});
+   setTimeout(tick,1000-now%1000);
+  }
+  tick();
+ }
+ if(document.readyState==='complete')mount();else window.addEventListener('load',mount,{once:true});
+})();
