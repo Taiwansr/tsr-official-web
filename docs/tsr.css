@@ -165,7 +165,5 @@ body.t32{--ink:#111319;--red:#cc1029;background:#f3f4f6;color:#20232a}
 .t32 #content .panel-heading .panel-title>a[data-toggle=collapse]{padding-left:10px;font-size:15px}
 }
 
-/* Registration years belong on the registration page. */
-#navigation li.nav21 > a[href*="service?"][href*="set=20"] + ul.sub-menu {
-  display: none !important;
-}
+/* Desktop primary navigation: choose categories on the destination page. */
+#navigation ul.nav > li > ul.sub-menu { display:none !important; }
